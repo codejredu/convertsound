@@ -3,12 +3,13 @@ import { LANGUAGES, VOICES, STYLES } from './options.js';
 import { loadSettings, saveSettings, transcribe, translate, speak, INLINE_LIMIT } from './gemini.js';
 import { pcmToMp3, downloadBlob } from './audio.js';
 import Settings from './Settings.jsx';
+import Progress, { estimatePhases, recordPhase } from './Progress.jsx';
 
 const langOf = (code) => LANGUAGES.find((l) => l.code === code);
 const AUDIO_EXT = /\.(mp3|mpeg|mpga|wav|ogg|flac|aac|m4a|aiff|webm|mp4)$/i;
 const formatSize = (b) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 const PHASES = [
-  { id: 'transcribe', label: 'מתמלל את ההקלטה' },
+  { id: 'transcribe', label: 'מעלה ומתמלל' },
   { id: 'translate', label: 'מתרגם' },
   { id: 'speak', label: 'מקליט בקול החדש' },
 ];
@@ -32,6 +33,10 @@ export default function App() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [previewing, setPreviewing] = useState(null);
+  const [duration, setDuration] = useState(null); // אורך ההקלטה בשניות
+  const [runPhases, setRunPhases] = useState(PHASES);
+  const [estimates, setEstimates] = useState({});
+  const [phaseStart, setPhaseStart] = useState(0);
   const fileInput = useRef(null);
   const resultRef = useRef(null);
   const previewCache = useRef(new Map());
@@ -54,18 +59,36 @@ export default function App() {
     }
     setError('');
     setFile(f);
-    setFileUrl(URL.createObjectURL(f));
+    const url = URL.createObjectURL(f);
+    setFileUrl(url);
+    // מודדים את אורך ההקלטה כדי להעריך זמנים. אם לא מצליחים, מעריכים לפי גודל הקובץ
+    setDuration(f.size / 16000);
+    const probe = new Audio();
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => Number.isFinite(probe.duration) && setDuration(probe.duration);
+    probe.src = url;
     setTranscript('');
     setTranslation('');
     setResult(null);
     setDone([]);
   };
 
-  const step = async (id, fn) => {
+  const step = async (id, fn, est) => {
+    const started = Date.now();
+    setPhaseStart(started);
     setPhase(id);
     const out = await fn();
+    recordPhase(id, est[id], (Date.now() - started) / 1000);
     setDone((d) => [...d, id]);
     return out;
+  };
+
+  const startRun = (phases) => {
+    const est = estimatePhases(duration, phases.map((p) => p.id));
+    setRunPhases(phases);
+    setEstimates(est);
+    setDone([]);
+    return est;
   };
 
   const makeAudio = async (text) => {
@@ -84,20 +107,20 @@ export default function App() {
     if (!hasKey) return setShowSettings(true);
     setError('');
     setResult(null);
-    setDone([]);
+    const est = startRun(PHASES);
     try {
       const original = await step('transcribe', async () => {
         const t = await transcribe(settings, file, langOf(sourceLang)?.en, setStatus);
         if (!t) throw new Error('לא נמצא דיבור בהקלטה. בדקו שהקובץ תקין ונסו שוב.');
         setTranscript(t);
         return t;
-      });
+      }, est);
       const text = await step('translate', async () => {
         const t = await translate(settings, original, target.en, setStatus);
         setTranslation(t);
         return t;
-      });
-      await step('speak', () => makeAudio(text));
+      }, est);
+      await step('speak', () => makeAudio(text), est);
     } catch (e) {
       setError(e?.message || String(e));
     } finally {
@@ -107,8 +130,9 @@ export default function App() {
 
   const readAgain = async () => {
     setError('');
+    const est = startRun(PHASES.filter((p) => p.id === 'speak'));
     try {
-      await step('speak', () => makeAudio(translation));
+      await step('speak', () => makeAudio(translation), est);
     } catch (e) {
       setError(e?.message || String(e));
     } finally {
@@ -238,13 +262,15 @@ export default function App() {
         </button>
         {!file && <p className="note">קודם צריך להעלות קובץ קול (שלב 1).</p>}
         {(phase || done.length > 0) && (
-          <ul className="progress" aria-live="polite">
-            {PHASES.map((p) => (
-              <li key={p.id} className={done.includes(p.id) ? 'done' : phase === p.id ? 'now' : ''}>{p.label}</li>
-            ))}
-          </ul>
+          <Progress
+            phases={runPhases}
+            estimates={estimates}
+            current={phase}
+            done={done}
+            phaseStart={phaseStart}
+            status={/חלק|מכסה|ממשיך|MP3/.test(status) ? status : ''}
+          />
         )}
-        {status && <p className="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 

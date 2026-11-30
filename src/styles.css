@@ -184,3 +184,22 @@ footer { color: var(--muted); font-size: 14px; text-align: center; margin-top: 4
 button.primary { background: var(--cobalt); color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; font-weight: 700; }
 button.ghost { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px; }
 button.danger { color: var(--error); }
+
+/* ---------- פס התקדמות ---------- */
+.progress-box { max-width: 600px; margin: 22px auto 0; text-align: right; }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.progress-label { font-weight: 700; font-size: 18px; }
+.progress-time { color: var(--muted); font-weight: 600; }
+.bar { position: relative; height: 28px; background: #dfe5ef; border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--cobalt); border-radius: 999px; transition: width 0.3s linear; }
+.bar-fill.complete { background: #12805c; }
+.bar-percent { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--ink); mix-blend-mode: normal; }
+.bar-steps { display: flex; justify-content: space-between; list-style: none; padding: 0; margin: 10px 0 0; }
+.bar-steps li { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.bar-steps li::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #c3ccdc; }
+.bar-steps li.now { color: var(--ink); }
+.bar-steps li.now::before { background: var(--cobalt); }
+.bar-steps li.done { color: var(--ink); }
+.bar-steps li.done::before { content: '✓'; width: auto; height: auto; background: none; color: #12805c; font-weight: 700; }
+.bar-status { color: var(--cobalt-dark); font-size: 14px; margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
