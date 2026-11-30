@@ -1,0 +1,98 @@
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1d2433;
+  --muted: #667085;
+  --border: #e3e7ef;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --radius: 12px;
+  font-family: 'Segoe UI', 'Rubik', Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; direction: rtl; }
+
+.app { max-width: 980px; margin: 0 auto; padding: 24px 24px 60px; }
+
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+h1 { margin: 0; font-size: 28px; }
+.subtitle { margin: 4px 0 0; color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+}
+.card h2 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+.num {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 14px;
+}
+.result { border-color: #a5b4fc; background: #f5f7ff; }
+
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.row.end { justify-content: flex-start; margin-top: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.texts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+@media (max-width: 860px) { .texts { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin-top: 8px; }
+.field > span { font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.field small { color: var(--muted); }
+
+input, select, textarea {
+  font: inherit; padding: 9px 11px; border: 1px solid var(--border);
+  border-radius: 8px; background: #fff; color: var(--text);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+
+button {
+  font: inherit; cursor: pointer; padding: 9px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; color: var(--text);
+}
+button:hover:not(:disabled) { background: #f1f3f9; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.primary:hover:not(:disabled) { background: var(--primary-dark); }
+button.big { padding: 12px 24px; font-size: 16px; font-weight: 600; }
+button.ghost { background: transparent; }
+button.link { border: none; background: none; color: var(--primary); padding: 0; font-size: 13px; font-weight: 400; }
+
+.or { color: var(--muted); font-size: 14px; }
+.file-name { color: var(--muted); }
+audio { width: 100%; margin-top: 12px; }
+
+.alert { padding: 11px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+.alert.error { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+.alert.warn { background: #fffaeb; color: #93370d; border: 1px solid #fedf89; margin-top: 10px; }
+.alert.ok { background: #ecfdf3; color: #027a48; border: 1px solid #abefc6; }
+
+.status { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--primary-dark); font-weight: 600; }
+.spinner {
+  width: 16px; height: 16px; border: 2px solid #c7d2fe; border-top-color: var(--primary);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(16, 24, 40, 0.45);
+  display: grid; place-items: center; z-index: 10;
+}
+.modal { background: #fff; border-radius: var(--radius); padding: 24px; width: min(520px, 92vw); }
+.modal h2 { margin-top: 0; }
+details { margin-top: 16px; }
+summary { cursor: pointer; color: var(--muted); }
+
+.help { background: #f5f7ff; border: 1px solid #e0e7ff; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.help ol { margin: 8px 0; padding-inline-start: 20px; }
+.help li { margin: 4px 0; }
+.help small { color: var(--muted); }
+.alert.small { font-size: 13px; margin-top: 12px; }
