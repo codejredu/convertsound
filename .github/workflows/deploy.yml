@@ -21,16 +21,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+
+      # מוצא את תיקיית הפרויקט, גם אם הקבצים הועלו בתוך תת-תיקייה
+      - name: Find project folder
+        run: |
+          if [ -f package.json ]; then DIR=.; else DIR=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)"); fi
+          echo "Project folder: $DIR"
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+
+      - name: Install
+        working-directory: ${{ env.DIR }}
+        run: npm ci || npm install
+
+      - name: Build
+        working-directory: ${{ env.DIR }}
+        run: npm run build
+
       - uses: actions/configure-pages@v5
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ${{ env.DIR }}/dist
 
   deploy:
     needs: build
