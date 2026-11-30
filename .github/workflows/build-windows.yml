@@ -1,0 +1,41 @@
+# בונה קובץ התקנה ל-Windows (.exe) באופן אוטומטי ב-GitHub
+# הפעלה: לשונית Actions ← Build Windows ← Run workflow
+# או: יצירת תגית גרסה (למשל v1.0.0) תיצור גם Release עם קובץ ההתקנה
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: התקנת תלויות
+        run: npm ci
+
+      - name: בניית האפליקציה
+        run: npm run dist
+
+      - name: העלאת קבצי ההתקנה
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceReader-Windows
+          path: release/*.exe
+
+      - name: פרסום Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.exe
