@@ -35,8 +35,28 @@ function retrySeconds(data) {
   return d ? Math.ceil(parseFloat(d)) + 1 : 30;
 }
 
-async function generate(settings, model, body, onStatus) {
-  if (!settings.apiKey) throw new Error('חסר מפתח Gemini. יש להזין אותו במסך ההגדרות.');
+// מודלים חלופיים, כשהמודל הראשי עמוס או לא זמין
+const TEXT_FALLBACKS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+const TTS_FALLBACKS = ['gemini-2.5-flash-preview-tts'];
+const BUSY_WAITS = [4, 8, 15]; // שניות המתנה בין ניסיונות כשהשרת עמוס
+
+class GeminiError extends Error {
+  constructor(message, { overloaded = false, notFound = false } = {}) {
+    super(message);
+    this.overloaded = overloaded;
+    this.notFound = notFound;
+  }
+}
+
+async function countdown(seconds, text, onStatus) {
+  for (let s = seconds; s > 0; s--) {
+    onStatus?.(text(s));
+    await sleep(1000);
+  }
+}
+
+async function callModel(settings, model, body, onStatus) {
+  let busyTries = 0;
   for (let attempt = 0; ; attempt++) {
     let res;
     try {
@@ -46,7 +66,7 @@ async function generate(settings, model, body, onStatus) {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new Error('אין חיבור ל-Google. בדוק את החיבור לאינטרנט.');
+      throw new GeminiError('אין חיבור ל-Google. בדקו את החיבור לאינטרנט.');
     }
     if (res.ok) return res.json();
 
@@ -58,25 +78,52 @@ async function generate(settings, model, body, onStatus) {
       msg = data.error?.message || raw;
     } catch {}
 
-    if (res.status === 429) {
-      if (/per ?day|PerDay/i.test(msg)) {
-        throw new Error('הגעת למכסה היומית החינמית של Gemini. אפשר להמשיך מחר.');
-      }
-      if (attempt < 3) {
-        for (let s = retrySeconds(data); s > 0; s--) {
-          onStatus?.(`הגעת למכסה לדקה. ממשיך בעוד ${s} שניות...`);
-          await sleep(1000);
-        }
+    // השרתים של Google עמוסים: ממתינים ומנסים שוב
+    if (res.status >= 500) {
+      if (busyTries < BUSY_WAITS.length) {
+        const wait = BUSY_WAITS[busyTries++];
+        await countdown(wait, (s) => `השרתים של Google עמוסים כרגע. ממשיך לנסות בעוד ${s} שניות (ניסיון ${busyTries + 1})`, onStatus);
         continue;
       }
-      throw new Error('יותר מדי בקשות ל-Gemini. המתן דקה ונסה שוב.');
+      throw new GeminiError('השרתים של Google עמוסים כרגע.', { overloaded: true });
     }
-    if (/API key/i.test(msg)) throw new Error('מפתח ה-Gemini אינו תקין. בדוק אותו במסך ההגדרות.');
+    if (res.status === 429) {
+      if (/per ?day|PerDay/i.test(msg)) {
+        throw new GeminiError('הגעת למכסה היומית החינמית של Gemini. אפשר להמשיך מחר.');
+      }
+      if (attempt < 3) {
+        await countdown(retrySeconds(data), (s) => `הגעת למכסה לדקה. ממשיך בעוד ${s} שניות...`, onStatus);
+        continue;
+      }
+      throw new GeminiError('יותר מדי בקשות ל-Gemini. המתינו דקה ונסו שוב.');
+    }
+    if (/API key/i.test(msg)) throw new GeminiError('מפתח ה-Gemini אינו תקין. בדקו אותו במסך ההגדרות.');
     if (res.status === 404) {
-      throw new Error(`המודל "${model}" לא נמצא. אפשר לשנות את שם המודל בהגדרות המתקדמות.`);
+      throw new GeminiError(`המודל "${model}" לא נמצא. אפשר לשנות את שם המודל בהגדרות המתקדמות.`, { notFound: true });
     }
-    throw new Error(`שגיאה מ-Gemini (${res.status}): ${msg.slice(0, 300)}`);
+    throw new GeminiError(`שגיאה מ-Gemini (${res.status}): ${msg.slice(0, 300)}`);
   }
+}
+
+// מנסה את המודל הראשי, ואם הוא עמוס עובר למודל חלופי
+async function generate(settings, model, body, onStatus, fallbacks = []) {
+  if (!settings.apiKey) throw new GeminiError('חסר מפתח Gemini. יש להזין אותו במסך ההגדרות.');
+  const models = [model, ...fallbacks.filter((m) => m !== model)];
+  let firstError;
+  for (let i = 0; i < models.length; i++) {
+    try {
+      if (i > 0) onStatus?.('המודל הראשי עמוס, ממשיך עם מודל חלופי...');
+      return await callModel(settings, models[i], body, onStatus);
+    } catch (e) {
+      firstError = firstError || e;
+      const canSwitch = e.overloaded || (i > 0 && e.notFound);
+      if (!canSwitch || i === models.length - 1) break;
+    }
+  }
+  if (firstError?.overloaded) {
+    throw new GeminiError('השרתים של Google עמוסים כרגע ולא הצלחנו גם אחרי כמה ניסיונות. נסו שוב בעוד כמה דקות.');
+  }
+  throw firstError;
 }
 
 function firstCandidate(data) {
@@ -136,7 +183,8 @@ export async function transcribe(settings, file, languageName, onStatus) {
       }],
       generationConfig: { temperature: 0.2 },
     },
-    onStatus
+    onStatus,
+    TEXT_FALLBACKS
   );
   return textOf(res);
 }
@@ -159,7 +207,8 @@ export async function translate(settings, text, targetLanguage, onStatus) {
       contents: [{ role: 'user', parts: [{ text }] }],
       generationConfig: { temperature: 0.2 },
     },
-    onStatus
+    onStatus,
+    TEXT_FALLBACKS
   );
   return textOf(res);
 }
@@ -209,7 +258,8 @@ export async function speak(settings, text, voice, style, onStatus) {
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         },
       },
-      (s) => onStatus?.(s)
+      (s) => onStatus?.(s),
+      TTS_FALLBACKS
     );
     const part = (firstCandidate(res).content?.parts || []).find((p) => p.inlineData || p.inline_data);
     const inline = part?.inlineData || part?.inline_data;

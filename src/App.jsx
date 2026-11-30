@@ -268,7 +268,7 @@ export default function App() {
             current={phase}
             done={done}
             phaseStart={phaseStart}
-            status={/חלק|מכסה|ממשיך|MP3/.test(status) ? status : ''}
+            status={/חלק|מכסה|ממשיך|עמוס|MP3/.test(status) ? status : ''}
           />
         )}
         {error && <p className="error" role="alert">{error}</p>}
