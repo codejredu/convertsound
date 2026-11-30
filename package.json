@@ -1,48 +1,22 @@
 {
   "name": "voice-reader",
-  "version": "1.0.0",
-  "description": "מקריא קולי: תמלול קובץ קול, תרגום לשפה נבחרת והקראה בקול קריין נבחר",
-  "main": "electron/main.cjs",
-  "author": "",
+  "version": "2.0.0",
+  "private": true,
+  "description": "מקריא קולי: תמלול קובץ קול, תרגום לשפה נבחרת והקראה בקול קריין נבחר, באתר",
+  "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
+    "dev": "vite",
     "build": "vite build",
-    "start": "vite build && electron .",
-    "dist": "vite build && electron-builder --win --publish never"
-  },
-  "build": {
-    "appId": "com.voicereader.app",
-    "productName": "Voice Reader",
-    "files": [
-      "dist/**",
-      "electron/**"
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+    "preview": "vite preview"
   },
   "dependencies": {
-    "msedge-tts": "^2.1.1",
+    "@breezystack/lamejs": "^1.2.7",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.0",
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8",
-    "vite": "^5.4.11",
-    "wait-on": "^8.0.1"
+    "vite": "^5.4.11"
   }
 }
