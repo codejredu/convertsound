@@ -1,31 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { DEFAULTS } from './gemini.js';
 
-const KEY_URL = 'https://aistudio.google.com/apikey';
-
-export default function Settings({ onClose, onSaved }) {
-  const [apiKey, setApiKey] = useState('');
-  const [hasKey, setHasKey] = useState(false);
-  const [model, setModel] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    window.api.getSettings().then((s) => {
-      setHasKey(s.hasKey);
-      setModel(s.geminiModel);
-    });
-  }, []);
-
-  const save = async () => {
-    setSaving(true);
-    await window.api.saveSettings({ apiKey: apiKey.trim(), geminiModel: model.trim() });
-    setSaving(false);
-    onSaved(Boolean(apiKey.trim()) || hasKey);
-  };
-
-  const openKeyPage = (e) => {
-    e.preventDefault();
-    window.api.openExternal(KEY_URL);
-  };
+export default function Settings({ settings, onSave, onClose }) {
+  const [form, setForm] = useState(settings);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -35,42 +13,47 @@ export default function Settings({ onClose, onSaved }) {
         <div className="help">
           <b>איך משיגים מפתח חינמי (פעם אחת, כ-2 דקות):</b>
           <ol>
-            <li>נכנסים ל-<a href="#" onClick={openKeyPage}>Google AI Studio</a> עם חשבון Google.</li>
+            <li>
+              נכנסים ל-
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>
+              {' '}עם חשבון Google.
+            </li>
             <li>לוחצים על <b>Create API key</b>. לא צריך כרטיס אשראי.</li>
             <li>מעתיקים את המפתח ומדביקים אותו כאן.</li>
           </ol>
-          <small>ההקראה עצמה משתמשת בקולות של Microsoft Edge, ואין צורך במפתח בשבילה.</small>
         </div>
 
         <label className="field">
           <span>מפתח Gemini API</span>
-          <input
-            type="password"
-            dir="ltr"
-            placeholder={hasKey ? '•••••••• (שמור, אפשר להחליף)' : 'AIza...'}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-          />
-          <small>המפתח נשמר מוצפן במחשב שלך בלבד.</small>
+          <input type="password" dir="ltr" placeholder="AIza..." value={form.apiKey} onChange={set('apiKey')} />
+          <small>המפתח נשמר רק בדפדפן הזה ונשלח רק ל-Google. במחשב משותף, כדאי למחוק אותו בסיום.</small>
         </label>
 
         <div className="alert warn small">
-          שימו לב: במסלול החינמי, Google רשאית להשתמש בתוכן שנשלח לשיפור המוצרים שלה.
+          במסלול החינמי, Google רשאית להשתמש בתוכן שנשלח לשיפור המוצרים שלה.
           לא מומלץ להעלות הקלטות עם מידע אישי רגיש (למשל של תלמידים).
         </div>
 
         <details>
           <summary>הגדרות מתקדמות</summary>
           <label className="field">
-            <span>מודל Gemini</span>
-            <input dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} />
-            <small>ברירת מחדל: gemini-3.8-flash. אם מופיעה שגיאת "מודל לא נמצא", נסו gemini-flash-latest.</small>
+            <span>מודל לתמלול ולתרגום</span>
+            <input dir="ltr" value={form.textModel} onChange={set('textModel')} />
+            <small>ברירת מחדל: {DEFAULTS.textModel}. חלופה: gemini-flash-latest</small>
+          </label>
+          <label className="field">
+            <span>מודל הקראה</span>
+            <input dir="ltr" value={form.ttsModel} onChange={set('ttsModel')} />
+            <small>ברירת מחדל: {DEFAULTS.ttsModel}</small>
           </label>
         </details>
 
         <div className="row end">
+          {settings.apiKey && (
+            <button className="ghost danger" onClick={() => onSave({ ...form, apiKey: '' })}>מחיקת המפתח</button>
+          )}
           <button className="ghost" onClick={onClose}>ביטול</button>
-          <button className="primary" onClick={save} disabled={saving}>{saving ? 'שומר...' : 'שמירה'}</button>
+          <button className="primary" onClick={() => onSave({ ...form, apiKey: form.apiKey.trim() })}>שמירה</button>
         </div>
       </div>
     </div>

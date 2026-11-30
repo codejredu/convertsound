@@ -96,3 +96,12 @@ summary { cursor: pointer; color: var(--muted); }
 .help li { margin: 4px 0; }
 .help small { color: var(--muted); }
 .alert.small { font-size: 13px; margin-top: 12px; }
+
+.dropzone {
+  border: 2px dashed #c7d2fe; border-radius: var(--radius); padding: 28px; text-align: center;
+  cursor: pointer; background: #fafbff; color: var(--text); line-height: 1.8; transition: 0.15s;
+}
+.dropzone:hover, .dropzone.over { border-color: var(--primary); background: #eef2ff; }
+.dropzone small { color: var(--muted); }
+button.danger { color: #b42318; }
+footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 24px; }
